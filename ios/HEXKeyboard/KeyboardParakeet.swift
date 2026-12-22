@@ -594,6 +594,9 @@ nonisolated final class FootprintPeak: @unchecked Sendable {
 @available(iOS 26.0, *)
 enum KeyboardTranscription {
     static func transcribe(_ url: URL, hints: [String], audioSeconds: Double) async throws -> (String, SpeechLanguage, String) {
+        #if targetEnvironment(simulator)
+        if let words = simulatorWords() { return words }
+        #endif
         if CohereNanoSettings().isEnabled,
            let cohere = await KeyboardCohereNano.shared.transcribe(url, audioSeconds: audioSeconds) {
             noteLanguage(cohere.language)
@@ -615,6 +618,21 @@ enum KeyboardTranscription {
         noteLanguage(language)
         return (text, language, engine)
     }
+
+    #if targetEnvironment(simulator)
+    /// Simulator only, whose keyboard has no speech model: `capture-debug.txt` left in the App
+    /// Group stands in for what a recording said, so the cleanup and the insertion after it run
+    /// for real in the keyboard.
+    private static func simulatorWords() -> (String, SpeechLanguage, String)? {
+        guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup),
+              let text = try? String(contentsOf: group.appendingPathComponent("capture-debug.txt"), encoding: .utf8)
+        else { return nil }
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return nil }
+        KeyboardProbeLog.shared.write("simulator: capture-debug.txt stands in for the speech model")
+        return (words, SpeechLanguage(locale: Locale(identifier: "en-US"), module: .dictation), "Simulator")
+    }
+    #endif
 
     /// For Settings' Translate what I say, which checks the pair the keyboard translates.
     private static func noteLanguage(_ language: SpeechLanguage) {

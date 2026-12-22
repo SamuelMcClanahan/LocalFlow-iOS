@@ -123,25 +123,23 @@ final class AppleIntelligenceCleaner: TranscriptCleaning {
         #if canImport(FoundationModels)
         guard #available(iOS 26.0, *), isAvailable else { return nil }
         // The style drops "um" and "uh" anyway; gone first, they don't confuse the model.
-        let spoken = TranscriptFormatter.withoutFillers(text, language: "en")
+        let heard = TranscriptFormatter.withoutFillers(text, language: "en")
+        let spoken = SpokenCorrections.withNumbersPutRight(heard)
         let passages = SpokenCorrections.passages(in: spoken)
         guard !passages.isEmpty else {
-            onReport?("cleanup: nothing taken back, model not asked")
-            return nil
+            onReport?("cleanup: \(spoken == heard ? "nothing taken back" : "a number put right"), model not asked")
+            return spoken == heard ? nil : spoken
         }
         let clock = ContinuousClock()
         let started = clock.now
+        let deadline = started + Self.timeBudget
         var result = spoken
         var changed = 0
         // From the end, so the earlier passages' ranges stay right.
         for passage in passages.reversed() {
-            let left = Self.timeBudget - (clock.now - started)
-            guard left > .zero, !Task.isCancelled else { break }
+            guard clock.now < deadline, !Task.isCancelled else { break }
             let said = String(spoken[passage])
-            let session = (prepared as? LanguageModelSession) ?? Self.makeSession()
-            prepared = nil
-            guard let answer = await respond(to: said, session: session, within: left),
-                  let cleaned = SpokenCorrections.apply(cleaned: answer, to: said), cleaned != said else { continue }
+            guard let cleaned = await resolve(said, by: deadline), cleaned != said else { continue }
             let lower = spoken.distance(from: spoken.startIndex, to: passage.lowerBound)
             let upper = spoken.distance(from: spoken.startIndex, to: passage.upperBound)
             result.replaceSubrange(
@@ -151,7 +149,7 @@ final class AppleIntelligenceCleaner: TranscriptCleaning {
             changed += 1
         }
         onReport?("cleanup: \(changed) of \(passages.count) passages changed in \(clock.now - started)")
-        return changed > 0 ? result : nil
+        return changed > 0 || spoken != heard ? result : nil
         #else
         return nil
         #endif
@@ -173,6 +171,24 @@ final class AppleIntelligenceCleaner: TranscriptCleaning {
     }
 
     private static func prompt(for said: String) -> String { "Transcript: " + said }
+
+    /// `said` without what was taken back, or nil when no answer passed the check. An answer
+    /// that dropped the wrong words ("on Thursday, I mean Friday morning" → "on Thursday") gets
+    /// one more try with only the words around the correction, where the model is surer.
+    @available(iOS 26.0, *)
+    private func resolve(_ said: String, by deadline: ContinuousClock.Instant) async -> String? {
+        let session = (prepared as? LanguageModelSession) ?? Self.makeSession()
+        prepared = nil
+        guard let answer = await respond(to: said, session: session, within: deadline - .now) else { return nil }
+        if let cleaned = SpokenCorrections.apply(cleaned: answer, to: said) { return cleaned }
+        let near = SpokenCorrections.passages(in: said, reach: SpokenCorrections.nearReach)
+        guard near.count == 1, let passage = near.first, passage != said.startIndex..<said.endIndex,
+              .now < deadline, !Task.isCancelled else { return nil }
+        let words = String(said[passage])
+        guard let second = await respond(to: words, session: Self.makeSession(), within: deadline - .now),
+              let cleaned = SpokenCorrections.apply(cleaned: second, to: words) else { return nil }
+        return said.replacingCharacters(in: passage, with: cleaned)
+    }
 
     /// Races the model against the budget. A late answer is dropped, never awaited, and
     /// cancelling the caller stops the model work instead of waiting out the budget.

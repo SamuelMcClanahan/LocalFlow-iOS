@@ -43,6 +43,23 @@ xcodegen generate
 xcodebuild test -project LocalFlow.xcodeproj -scheme HEXMobile -destination "platform=iOS Simulator,name=iPhone 18 Pro"
 ```
 
+`AutocorrectEngineTests.testYourOwnApostropheFixesLeanItsTowardIts` fails in unmodified Hex too. Two
+`DictationControllerTests` (`testCustomVocabularyAppliesOnlyWhenCaptured` and
+`testCleanupRunsBeforeFormattingOnlyWhenCapturedAndSkipsVerbatim`) fail on a simulator whose app has
+downloaded its 30 MB cleanup model, which it does once setup is finished. Delete
+`Library/Application Support/models/cleanup-v3` in the app's data folder, or use a fresh simulator.
+
+To run recordings through the real speech model and cleanup, and check the text that comes out:
+
+```sh
+scripts/make-speech-clips.sh /tmp/clips
+TEST_RUNNER_LOCALFLOW_CLIPS=/tmp/clips xcodebuild test -project LocalFlow.xcodeproj -scheme HEXMobile -destination "platform=iOS Simulator,name=iPhone 18 Pro" -only-testing:HEXMobileTests/SpeechClipTests
+```
+
+The simulator's keyboard has neither a microphone nor a speech model. Two files in the App Group
+folder stand in for them: `capture-debug.js` for the recording and `capture-debug.txt` for the
+words heard (`ios/docs/dictation.md`). The cleanup and the insertion after them are the real ones.
+
 For the phone, put the Apple team ID in `ios/LocalFlow.local.xcconfig` (git ignores it):
 
 ```
@@ -64,6 +81,16 @@ git push github "$(git commit-tree 'dev^{tree}' -p github/main -m "$(git log -1 
 
 `origin` is Hex itself. It is for fetching updates only; pushing to it is turned off in this clone.
 GitHub Actions is off in the private repository, because the workflows are Hex's release jobs.
+
+## Known problems
+
+- **No keyboard after switching apps.** Going straight from one app with a third-party keyboard up
+  to another, iOS 27.3 can show none in the second, though its field is active. A bare test
+  keyboard does it too, so it is iOS's bug. Tap another field and come back, or pass through an app
+  with no keyboard up. LocalFlow's own practice screen closes its keyboard on leaving to avoid it.
+  Seen in the simulator; not checked on a phone.
+- **After an update,** an app that was open keeps asking for the old keyboard and shows Apple's.
+  Pick LocalFlow with the globe key again, or reopen that app.
 
 ## Diagnostics
 

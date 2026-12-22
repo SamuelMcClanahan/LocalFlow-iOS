@@ -1061,7 +1061,9 @@ app, a warm session and the Action Button each kept 59.8 s.
   microphone and no interruptions, `capture-debug.js` left in the App Group
   runs once in the capture page (to stand a recording in for the microphone,
   or suspend the context, mute or stop the track by hand), and each recording
-  is kept there as `capture-debug.wav`. What iOS sends a capture for a
+  is kept there as `capture-debug.wav`. The simulator's keyboard has no speech
+  model either: `capture-debug.txt` there stands in for what was heard, and the
+  cleanup and the insertion run on it. What iOS sends a capture for a
   notification on a phone, with the ringer on and on silent, is unverified.
 - Phone/FaceTime/Siri audio interruptions finalize captures `>= 300 ms` so
   spoken words are not lost, cancel shorter taps cleanly out of `Listening`,

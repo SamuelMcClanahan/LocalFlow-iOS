@@ -825,6 +825,12 @@ private struct OnboardingPracticePage: View {
             if focused { keyboardCameUpAt = Date() }
         }
         .onChange(of: scenePhase) { _, phase in
+            // Going from one app with a third-party keyboard up to another, iOS 27.3 can leave
+            // the second with none on screen until another field is tapped (every time in the
+            // simulator, with a bare keyboard extension too), and the next app is where the
+            // keyboard is first tried: this page's goes down as it leaves. Only once practised,
+            // because a permission alert during the first dictation makes the app inactive too.
+            if phase == .inactive, complete { fieldFocused = false }
             guard phase == .active else { return }
             keyboardCameUpAt = Date()
             // The page can open while Hex comes back from Settings, before it can take focus.

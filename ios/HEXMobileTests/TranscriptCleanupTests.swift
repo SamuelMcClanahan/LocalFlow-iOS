@@ -50,6 +50,65 @@ final class SpokenCorrectionsTests: XCTestCase {
         assertCut("Hello there", "", nil)
     }
 
+    func testKeepsWhatSomeoneSaid() {
+        assertCut("He asked if I wanted coffee and I said no, tea is fine for me.", "He asked if I tea is fine for me.", nil)
+        assertCut("I say sorry, I'm late.", "I'm late.", nil)
+        for told in ["told me no", "told me, no", "told her sorry", "said to me no", "asked me to wait", "told Sarah no", "told my mom no", "told my mom, no"] {
+            let said = "He \(told), tea is fine."
+            assertCut(said, "Tea is fine.", nil)
+            assertCut(said, "He tea is fine.", nil)
+            assertCut(said, "He told tea is fine.", nil)
+            assertCut(said, "He told my tea is fine.", nil)
+        }
+        assertCut("The answer was no, tea is fine.", "Tea is fine.", nil)
+        assertCut("I gave him a firm no, tea is fine.", "I gave him tea is fine.", nil)
+        assertCut("I told him I'm sorry, tea is fine.", "I told him tea is fine.", nil)
+    }
+
+    func testSorryAfterANotTakesNothingBack() {
+        assertCut("I can't make 7.15, sorry, 7.50 at the earliest.", "I can't make 7.50 at the earliest.", nil)
+        assertCut("I can't do Tuesday, sorry, Wednesday at the earliest.", "I can't do Wednesday at the earliest.", nil)
+        assertCut("I can't do Tuesday, I mean Wednesday.", "I can't do Wednesday.", "I can't do Wednesday.")
+        assertCut("I don't know. Let's say Tuesday, no, Wednesday.", "I don't know. Let's say Wednesday.", "I don't know. Let's say Wednesday.")
+    }
+
+    func testCorrectsWhatIsBeingSaid() {
+        assertCut("He said Tuesday, no, Wednesday.", "He said Wednesday.", "He said Wednesday.")
+        assertCut("He said Tuesday, no, he said Wednesday.", "He said Wednesday.", "He said Wednesday.")
+        assertCut("Tell Maria, no wait, tell Elena that it came.", "Tell Elena that it came.", "Tell Elena that it came.")
+        assertCut("Ask Priya, no, Daniel about it.", "Ask Daniel about it.", "Ask Daniel about it.")
+        assertCut("Tell him, no wait, tell her that it came.", "Tell her that it came.", "Tell her that it came.")
+    }
+
+    func testPutsATimeRightWithoutTheModel() {
+        func check(_ said: String, _ expected: String, line: UInt = #line) {
+            XCTAssertEqual(SpokenCorrections.withNumbersPutRight(said), expected, line: line)
+        }
+        check("It lands at 7.15, sorry, 7.50 on Thursday, around 8.30.", "It lands at 7.50 on Thursday, around 8.30.")
+        check("It lands at 7:15, no wait, 7:50.", "It lands at 7:50.")
+        check("At 7.15, no, 7.25, sorry, 7.50 sharp.", "At 7.50 sharp.")
+        for asSaid in [
+            "Was it 7.15? No, 7.50.", "He said sorry, 7.50 was the last train.", "I missed the 7.15, sorry, 7.50 was the last train.",
+            "The 7.15 is late, sorry, 7.50 works.", "There are 3, no, 4 left.", "It is 7.15 sorry 7.50.", "From 7.15, 7.50 or 8.30.",
+            "I can't make 7.15, sorry, 7.50 at the earliest.", "It is not 7.15, no, 7.50.",
+            "Room 7.15, wait, 7.50 is taken.", "Version 7.15, sorry, 7.5 is out.",
+        ] { check(asSaid, asSaid) }
+    }
+
+    func testTakesBackALongPhraseOnlyForOneThatStartsTheSame() {
+        XCTAssertEqual(
+            SpokenCorrections.apply(
+                cleaned: "We meet at the library today.",
+                to: "We meet at the coffee shop on Main, actually the library today."
+            ),
+            "We meet at the library today."
+        )
+        XCTAssertNil(SpokenCorrections.apply(
+            cleaned: "We tea is fine.",
+            to: "We went for coffee and cake, no, tea is fine."
+        ))
+    }
+
     /// Losing a "not" turns the meaning around.
     func testNeverDropsANegation() {
         assertCut("I don't actually want to go.", "I want to go.", nil)
@@ -66,6 +125,23 @@ final class SpokenCorrectionsTests: XCTestCase {
         XCTAssertEqual(passages(long), ["a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 no wait b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12"])
         XCTAssertEqual(passages("One. Cancel it. Scratch that. Book it. Five."), ["Cancel it. Scratch that. Book it."])
         XCTAssertEqual(passages("I was I was late. Fine."), ["I was I was late."])
+        // A number is one word: no passage ends inside "8.30".
+        XCTAssertEqual(
+            passages("Lands at 7.15, sorry, 7.50 on Thursday, so can you pick me up around 8.30?"),
+            ["Lands at 7.15, sorry, 7.50 on Thursday, so can you pick me up around 8.30?"]
+        )
+    }
+
+    func testNumbersAreWholeWords() {
+        XCTAssertEqual(
+            SpokenCorrections.apply(cleaned: "It lands at 7:50.", to: "It lands at 7.15, sorry, 7.50."),
+            "It lands at 7.50."
+        )
+        XCTAssertEqual(
+            SpokenCorrections.apply(cleaned: "It costs 12000 now.", to: "It costs 10,000, no wait, 12,000 now."),
+            "It costs 12,000 now."
+        )
+        XCTAssertNil(SpokenCorrections.apply(cleaned: "It lands at 7.", to: "It lands at 7.15."))
     }
 
     func testCleanupSettingIsOnByDefaultAndPersists() {
