@@ -68,6 +68,25 @@ DEVELOPMENT_TEAM = XXXXXXXXXX
 
 With a free Apple account the app stops opening after 7 days and must be installed again.
 
+### An .ipa for SideStore or iloader
+
+```sh
+scripts/make-ipa.sh --log      # ../dist/LocalFlow.ipa; leave out --log for a copy without the log
+```
+
+These tools sign the app again, and SideStore can refresh it every week. The script itself never
+contacts Apple. What such a tool must keep:
+
+- **Both extensions.** Without `HEXKeyboard` there is no keyboard. Choose to keep app extensions.
+- **The App Group entitlement**, on the app and the keyboard. It is the only entitlement LocalFlow
+  needs; the widget needs none.
+- **A real install,** not one inside LiveContainer: iOS only offers the keyboards of installed apps.
+
+It uses three App IDs: `local.localflow.ios`, `.keyboard` and `.widgets`. SideStore and iloader add
+the team ID after `local.localflow.ios` and after the App Group's name, so their copy counts as a
+different app from one installed with Xcode, with three App IDs of its own. The app and the keyboard
+find the group they were really given in their provisioning profile (`SignedAppGroup.swift`).
+
 ## Publishing
 
 The private GitHub repository is the remote `github`, branch `main`. Its history starts from a
@@ -91,8 +110,11 @@ GitHub Actions is off in the private repository, because the workflows are Hex's
   Seen in the simulator; not checked on a phone.
 - **After an update,** an app that was open keeps asking for the old keyboard and shows Apple's.
   Pick LocalFlow with the globe key again, or reopen that app.
+- **First dictation after a while.** Loading Apple Intelligence can use up the cleanup's 2 seconds;
+  the text then goes in as spoken, fillers removed. Seen once in the simulator on a busy Mac.
 
 ## Diagnostics
 
-Debug builds write `keyboard-capture-probe.log` in the App Group: microphone start times, speech
-engine, memory, and what the cleanup step did. It holds counts and timings, never dictated words.
+Debug builds, and an .ipa made with `--log`, write `keyboard-capture-probe.log` in the App Group:
+microphone start times, speech engine, memory, and what the cleanup step did. It holds counts and
+timings, never dictated words.

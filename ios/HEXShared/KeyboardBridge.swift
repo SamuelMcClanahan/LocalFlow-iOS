@@ -503,9 +503,12 @@ nonisolated enum KeyboardFullAccess: Equatable, Sendable {
 
 @MainActor
 struct KeyboardBridge {
-    /// From Info.plist, which LocalFlow.xcconfig fills in for the app and the keyboard alike.
-    nonisolated static let appGroup = Bundle.main.object(forInfoDictionaryKey: "LocalFlowAppGroup") as? String
-        ?? "group.local.localflow.ios"
+    /// Info.plist's group, which LocalFlow.xcconfig fills in for the app and the keyboard alike,
+    /// or the one a tool that signed this copy again put in its place.
+    nonisolated static let appGroup = SignedAppGroup.current(
+        configured: Bundle.main.object(forInfoDictionaryKey: "LocalFlowAppGroup") as? String
+            ?? "group.local.localflow.ios"
+    )
     /// Single cached App Group UserDefaults handle across the app and keyboard extension,
     /// avoiding repeated CFPreferences suite setup on hot paths and timer ticks.
     nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
