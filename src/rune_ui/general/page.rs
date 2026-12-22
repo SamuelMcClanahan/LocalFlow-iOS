@@ -1,0 +1,167 @@
+//! General's history and cancel rows, plus the pane entry point.
+use super::*;
+
+pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
+    super::page_v2::pane(ui, p, layer)
+}
+
+pub(in crate::rune_ui) fn shows_keep_audio() -> bool {
+    let feature = crate::labs::Feature::KeepRecordings;
+    feature.audience().reaches(crate::dev_build::is_dev_build()) && feature.managed().is_none()
+}
+
+/// History's settings: how long dictations are kept, Labs › Keep recordings
+/// where that lab shows, and Delete all history, which asks before it clears.
+pub(super) fn history_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
+    use crate::history::HistoryRetention;
+    use crate::rune_ui::history;
+    let saved = ui.settings.history_retention;
+    let selected = HistoryRetention::ALL
+        .iter()
+        .position(|retention| *retention == saved)
+        .unwrap_or(0);
+    let mut rows: Vec<CardRow> = vec![
+        icon_row(
+            p,
+            "history-retention-row",
+            &CLOCK,
+            tr("Keep history for"),
+            Some(if saved.is_off() {
+                tr("Keeps no new dictations")
+            } else {
+                tr("Shortening this period immediately removes older dictations")
+            }),
+            pick_select(
+                ui,
+                p,
+                "history-retention",
+                tr("History retention"),
+                HistoryRetention::ALL
+                    .iter()
+                    .map(|retention| tr(retention.label()))
+                    .collect(),
+                selected,
+                |ui: &mut Ui, index| history::set_retention(ui, HistoryRetention::ALL[index]),
+                layer,
+            ),
+        )
+        .into(),
+    ];
+    if shows_keep_audio() {
+        let keep_audio = crate::labs::Feature::KeepRecordings;
+        let on = ui.settings.labs.keep_recordings;
+        rows.push(
+            controls::pressable_row(
+                controls::icon_row_tagged(
+                    p,
+                    "history-keep-audio",
+                    &crate::rune_ui::icons::SPEAKER,
+                    tr("Keep recordings"),
+                    Some(crate::rune_ui::lists::lab_tag(p)),
+                    Some(tr(
+                        "Saves the audio so you can transcribe a dictation again",
+                    )),
+                    controls::row_switch(p, on),
+                ),
+                on,
+            )
+            .on_press(move |ui: &mut Ui| {
+                ui.update(|settings| keep_audio.set(settings, !on));
+            })
+            .into(),
+        );
+    }
+    let (title, confirm) = history::clear_labels(ui);
+    let title = if !ui.history.clear_armed {
+        tr("Delete all history")
+    } else {
+        title
+    };
+    let control = if ui.history.clear_armed {
+        row()
+            .key("history-clear-asking")
+            .gap(8.0)
+            .center_y()
+            .child(row_button(
+                p,
+                "history-cancel-clear",
+                tr("Cancel"),
+                ButtonKind::Secondary,
+                |ui: &mut Ui, tx| {
+                    ui.history.cancel_clear(tx);
+                },
+            ))
+            .child(row_button(
+                p,
+                "history-confirm-clear",
+                confirm,
+                ButtonKind::Danger,
+                |ui: &mut Ui, _| history::clear(ui),
+            ))
+    } else {
+        row_button(
+            p,
+            "history-clear",
+            tr("Delete…"),
+            ButtonKind::Secondary,
+            |ui: &mut Ui, tx| {
+                history::clear(ui);
+                tx.focus("history-cancel-clear", tx.focus_visible());
+            },
+        )
+    };
+    rows.push(
+        icon_row(
+            p,
+            "history-clear-row",
+            &rune_theme_opencode::icons::TRASH,
+            title,
+            None,
+            control,
+        )
+        .into(),
+    );
+    rows
+}
+
+/// A cancel shortcut. In Toggle it discards the recording; Labs › Cancel in
+/// any mode makes it do the same in Hold and double-tap. A shortcuts portal
+/// would hold its key from every app for as long as Hex runs, so on Wayland
+/// it says to bind `hex dictation cancel` in the desktop instead. Its
+/// description comes back for search too.
+pub(super) fn cancel_rows(ui: &Ui, p: Paint) -> (&'static str, Vec<CardRow>) {
+    if matches!(
+        ui.shortcuts(),
+        Some(crate::desktop::host::DesktopShortcuts::Portal(_))
+    ) {
+        let description =
+            tr("Bind hex dictation cancel to a key in your desktop's keyboard shortcuts");
+        return (
+            description,
+            vec![
+                icon_row(
+                    p,
+                    "cancel-shortcut",
+                    &CIRCLE_X,
+                    tr("Cancel"),
+                    Some(description),
+                    row().key("cancel-shortcut-control"),
+                )
+                .into(),
+            ],
+        );
+    }
+    let description = tr("Discards the recording");
+    (
+        description,
+        shortcut_rows(
+            ui,
+            p,
+            "cancel-shortcut",
+            &CIRCLE_X,
+            tr("Cancel"),
+            ShortcutTarget::Cancel,
+            Some(description),
+        ),
+    )
+}
