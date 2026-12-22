@@ -117,7 +117,7 @@ nonisolated final class KeyboardNeuralLM: TypingLMScoring, @unchecked Sendable {
     /// whatever ended it then would most likely end it again.
     static let interruptedFor: TimeInterval = 7 * 24 * 60 * 60
 
-    private let queue = DispatchQueue(label: "anomaly.hex.keyboard-neural-lm", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "local.localflow.keyboard-neural-lm", qos: .userInitiated)
     private let lock = NSLock()
     private var state = Status.unloaded
     private var generation: UInt64 = 0

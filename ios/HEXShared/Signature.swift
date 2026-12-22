@@ -46,7 +46,7 @@ nonisolated struct SignatureSettings {
 /// `Signature`: one line of at most 200 characters, appended once, on a line of its own.
 nonisolated enum Signature {
     /// The signature a new install starts with.
-    static let defaultText = "Sent from Hex"
+    static let defaultText = "Sent from LocalFlow"
 
     /// The longest signature a person may save, in characters.
     static let maxCharacters = 200

@@ -362,7 +362,7 @@ final class KeyboardWebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
       while (stopping) await stopping;
       if (running) return;
       running = true;
-      // A hexStop while this start waits (a slide off the Hex key right after touch-down)
+      // A hexStop while this start waits (a slide off the LocalFlow key right after touch-down)
       // makes it stale: it releases what it opened instead of going on.
       const start = ++generation;
       const stale = () => start !== generation;

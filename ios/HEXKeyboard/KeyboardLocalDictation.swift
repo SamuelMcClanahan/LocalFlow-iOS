@@ -17,6 +17,8 @@ final class KeyboardLocalDictation {
         let id: String
         let document: UUID?
         var preferences: DictationPipeline.Preferences
+        /// Apple Intelligence's cleanup, on when the dictation started; nil while it is off.
+        var cleaner: AppleIntelligenceCleaner?
         var interrupted = false
         /// The finished recording's file name and length, once it stopped.
         var recording: (fileName: String, seconds: TimeInterval)?
@@ -579,7 +581,7 @@ final class KeyboardLocalDictation {
         let appAllowed = KeyboardBridge().appMicrophoneAllowed
         guard Self.microphoneAllowed else {
             log.write("start(web\(armed ? ", touch-down" : "")): mic=\(Self.describe(AVAudioApplication.shared.recordPermission)) app=no")
-            fail("Allow the microphone in Hex first")
+            fail("Allow the microphone in LocalFlow first")
             return nil
         }
         let jobID = UUID().uuidString
@@ -590,6 +592,10 @@ final class KeyboardLocalDictation {
             corrections: corrections()
         )
         let job = Job(id: jobID, document: currentDocument(), preferences: preferences)
+        if let cleaner = Self.makeCleaner() {
+            job.cleaner = cleaner
+            cleaner.prepare()
+        }
         let timeline = CaptureTimeline(
             pressedAt: min(pressedAt ?? requestedTime, requestedTime),
             requestedAt: requestedTime
@@ -809,7 +815,7 @@ final class KeyboardLocalDictation {
             guard isCapturing(jobID) else { return }
             capture?.stop(discardPendingBuffer: true)
             fail(
-                message.hasPrefix("NotAllowedError") ? "Allow the microphone in Hex first" : UserFacingError.Context.microphone.fallback,
+                message.hasPrefix("NotAllowedError") ? "Allow the microphone in LocalFlow first" : UserFacingError.Context.microphone.fallback,
                 detail: "Web capture: \(message)"
             )
         case .processTerminated:
@@ -1035,7 +1041,11 @@ final class KeyboardLocalDictation {
                     record.url, hints: preferences.recognitionHints, audioSeconds: record.seconds
                 )
                 let steps = await DictationPipeline(preferences: preferences, language: language.identifier)
-                    .run(heard, translationSource: language.locale.language)
+                    .run(
+                        heard,
+                        translationSource: language.locale.language,
+                        refine: Self.refine(Self.makeCleaner(), style: preferences.style, language: language.identifier)
+                    )
                 guard !steps.formatted.isEmpty else { return }
                 Self.hold(
                     resultID: UUID().uuidString,
@@ -1074,6 +1084,28 @@ final class KeyboardLocalDictation {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardBridge.appGroup)
     }
     #endif
+
+    private static func makeCleaner() -> AppleIntelligenceCleaner? {
+        guard AppleIntelligenceCleanupSettings().isEnabled else { return nil }
+        let cleaner = AppleIntelligenceCleaner()
+        cleaner.onReport = { KeyboardProbeLog.shared.write("\($0) \(KeyboardProbeLog.memory())") }
+        return cleaner
+    }
+
+    /// Apple Intelligence's cleanup as a `DictationPipeline` step, or nil where it doesn't run:
+    /// the rules' text then goes in as it is.
+    private static func refine(
+        _ cleaner: AppleIntelligenceCleaner?,
+        style: DictationStyle,
+        language: String
+    ) -> ((String) async -> String)? {
+        guard let cleaner, style != .verbatim, cleaner.supports(language: language) else { return nil }
+        guard cleaner.isAvailable else {
+            KeyboardProbeLog.shared.write("cleanup: Apple Intelligence \(AppleIntelligenceCleanupAvailability.current)")
+            return nil
+        }
+        return { await cleaner.clean($0) ?? $0 }
+    }
 
     private static func hold(resultID: String, text: String, heard: String?, document: UUID?, stoppedAfter: TimeInterval? = nil) {
         KeyboardBridge().heldDictation = KeyboardHeldDictation(
@@ -1172,9 +1204,13 @@ final class KeyboardLocalDictation {
                 // A recording left for the next keyboard stays until its text is held.
                 if !job.interrupted { try? FileManager.default.removeItem(at: url) }
                 let locale = language.identifier
-                // The app's steps (but Apple Intelligence's cleanup), snapshotted at capture start.
+                // The app's steps, snapshotted at capture start.
                 let pipeline = DictationPipeline(preferences: preferences, language: locale)
-                let steps = await pipeline.run(heard, translationSource: language.locale.language)
+                let steps = await pipeline.run(
+                    heard,
+                    translationSource: language.locale.language,
+                    refine: Self.refine(job.cleaner, style: preferences.style, language: locale)
+                )
                 let translated = steps.translated
                 let text = steps.formatted
                 KeyboardProbeLog.shared.write("transcribed in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(text.count) chars \(KeyboardProbeLog.memory())")

@@ -151,7 +151,7 @@ nonisolated private final class TypingJournalLifecycleObservers {
 final class TypingJournal {
     static let fileName = "typing-journal.json"
     static let defaultSaveInterval: TimeInterval = 2
-    private static let writeQueue = DispatchQueue(label: "anomaly.hex.typing-journal.writer", qos: .utility)
+    private static let writeQueue = DispatchQueue(label: "local.localflow.typing-journal.writer", qos: .utility)
     private static var shared: TypingJournal?
 
     /// The one journal this process writes while Learn how I type is on, shared by the

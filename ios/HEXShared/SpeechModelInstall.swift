@@ -245,7 +245,7 @@ nonisolated enum SpeechModelInstall {
             monitor.pathUpdateHandler = { path in
                 if once.claim() { continuation.resume(returning: path.status) }
             }
-            monitor.start(queue: DispatchQueue(label: "anomaly.hex.speech.path"))
+            monitor.start(queue: DispatchQueue(label: "local.localflow.speech.path"))
         }
         return status == .satisfied
     }

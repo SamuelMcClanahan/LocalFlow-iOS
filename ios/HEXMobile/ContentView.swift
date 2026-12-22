@@ -1,4 +1,3 @@
-import StoreKit
 import SwiftUI
 import UIKit
 
@@ -35,7 +34,6 @@ struct ContentView: View {
     }
 
     @Environment(\.openURL) private var openURL
-    @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -179,7 +177,7 @@ struct ContentView: View {
     private var standaloneView: some View {
         NavigationStack(path: $settingsPath) {
             homeView
-                .navigationTitle("Hex")
+                .navigationTitle("LocalFlow")
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: SettingsPage.self) { page in
                     settingsPage(page)
@@ -207,21 +205,6 @@ struct ContentView: View {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let release = WhatsNew.shows(WhatsNew.dueAtLaunch, at: whatsNewMoment) else { return }
             showWhatsNew(release)
-        }
-        // Gently invoke Apple's native StoreKit review sheet only in the container app,
-        // after setup is complete and >= 10 successful dictations, yielding to What's new.
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            try? await Task.sleep(for: .milliseconds(1500))
-            guard !Task.isCancelled else { return }
-            let version = ReviewPrompt.currentAppVersion
-            guard ReviewPrompt.shouldPrompt(
-                dictationCount: dictation.keyboardBridge.successfulDictationCount,
-                currentVersion: version,
-                at: reviewPromptMoment
-            ) else { return }
-            ReviewPrompt.recordPrompted(version: version)
-            requestReview()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -252,20 +235,6 @@ struct ContentView: View {
             presenting: whatsNew != nil || WhatsNew.somethingIsPresented,
             dictationBusy: busy.contains(appStageMode),
             active: scenePhase == .active
-        )
-    }
-
-    private var reviewPromptMoment: ReviewPromptMoment {
-        let busy: Set<AppStageMode> = [.recording, .transcribing, .preparing, .permission]
-        return ReviewPromptMoment(
-            openedByLink: WhatsNew.openedByLink,
-            setupComplete: onboardingPage == nil && setupStepsLeft == 0,
-            setupSheet: showSetup,
-            settingsPage: !settingsPath.isEmpty,
-            presenting: whatsNew != nil || showAcknowledgements || WhatsNew.somethingIsPresented,
-            dictationBusy: busy.contains(appStageMode),
-            active: scenePhase == .active,
-            isSnapshot: OnboardingFixture.isSnapshot && !ReviewPrompt.snapshotShows
         )
     }
 
@@ -416,45 +385,12 @@ struct ContentView: View {
                 }
             }
 
-            // The privacy policy link App Review 5.1.1(i) asks for, with support and the
-            // licence notices.
+            // Hex, the open-source app LocalFlow is built from, and the licence notices.
             SettingsCard {
-                Button {
-                    SafariSheet.present(HexLinks.privacyPolicy)
-                } label: {
-                    SettingsLinkLabel(title: String(localized: "Privacy policy"), icon: "hand.raised", trailingIcon: "arrow.up.right")
-                }
-                .buttonStyle(.plain)
-
-                SettingsDivider(leading: 50)
-
-                Button {
-                    SafariSheet.present(HexLinks.support)
-                } label: {
-                    SettingsLinkLabel(title: String(localized: "Support"), icon: "questionmark.circle", trailingIcon: "arrow.up.right")
-                }
-                .buttonStyle(.plain)
-
-                // Absent in a build without a report key (FeedbackRow).
-                FeedbackRow(screen: "Home", dictation: dictation, divider: true)
-
-                SettingsDivider(leading: 50)
-
-                Button {
-                    openURL(HexLinks.appStoreReview)
-                } label: {
-                    SettingsLinkLabel(title: String(localized: "Rate Hex on the App Store"), icon: "star", trailingIcon: "arrow.up.right")
-                }
-                .buttonStyle(.plain)
-
-                SettingsDivider(leading: 50)
-
-                // Desktop Hex, beside the App Store row, so iPhone users find the Mac,
-                // Windows and Linux app and its Meetings.
                 Button {
                     openURL(HexLinks.site)
                 } label: {
-                    SettingsLinkLabel(title: String(localized: "Hex for Mac, Windows & Linux"), icon: "desktopcomputer", trailingIcon: "arrow.up.right")
+                    SettingsLinkLabel(title: String(localized: "Built from Hex, open source"), icon: "chevron.left.forwardslash.chevron.right", trailingIcon: "arrow.up.right")
                 }
                 .buttonStyle(.plain)
 
@@ -504,7 +440,7 @@ struct ContentView: View {
                 color: showRecordingPill ? HexTheme.warmPearl : HexTheme.textBase
             )
 
-            Text("Hex")
+            Text("LocalFlow")
                 .font(.title3.weight(.semibold))
                 .tracking(-0.2)
                 .foregroundStyle(HexTheme.textBase)
@@ -770,7 +706,7 @@ struct ContentView: View {
                             color: showRecordingControls ? HexTheme.warmPearl : HexTheme.textBase
                         )
 
-                        Text("Hex")
+                        Text("LocalFlow")
                             .font(.title3.weight(.semibold))
                             .tracking(-0.2)
                             .foregroundStyle(HexTheme.textBase)

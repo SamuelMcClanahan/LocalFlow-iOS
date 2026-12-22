@@ -5,7 +5,7 @@ import UIKit
 /// release is synchronous so hiding/suspending cannot leave a queued duck behind.
 @MainActor
 final class KeyboardWarmDucking {
-    nonisolated static let audioSessionQueue = DispatchQueue(label: "anomaly.hex.keyboard.audio-session", qos: .userInitiated)
+    nonisolated static let audioSessionQueue = DispatchQueue(label: "local.localflow.keyboard.audio-session", qos: .userInitiated)
     private let assertion: Assertion
     private var owner: Int?
     private var jobID: String?

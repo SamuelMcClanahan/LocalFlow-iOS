@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Apple Intelligence cleanup experiment's switch in the shared App Group.
+/// The Apple Intelligence cleanup switch, in the shared App Group so the keyboard reads it too.
 nonisolated struct AppleIntelligenceCleanupSettings {
     private enum Key {
         static let cleanup = "experiments.appleIntelligenceCleanup"
@@ -12,9 +12,9 @@ nonisolated struct AppleIntelligenceCleanupSettings {
         self.defaults = defaults
     }
 
-    /// Experiment: one on-device pass fixes misheard words after dictation. Off by default.
+    /// Drops what the speaker took back (`AppleIntelligenceCleaner`). On unless turned off.
     var isEnabled: Bool {
-        get { defaults?.bool(forKey: Key.cleanup) ?? false }
+        get { defaults?.object(forKey: Key.cleanup) as? Bool ?? true }
         nonmutating set { defaults?.set(newValue, forKey: Key.cleanup) }
     }
 }

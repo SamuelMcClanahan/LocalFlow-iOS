@@ -91,7 +91,7 @@ nonisolated final class CleanupV3Engine: CleanupV3Cleaning, @unchecked Sendable 
         let config: CleanupV3Config
     }
 
-    private let queue = DispatchQueue(label: "anomaly.hex.cleanup-tagger-v3", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "local.localflow.cleanup-tagger-v3", qos: .userInitiated)
     private let directory: URL
     private let modelsDirectory: URL
     private let usesDefaultDirectory: Bool

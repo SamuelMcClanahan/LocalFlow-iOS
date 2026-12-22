@@ -288,6 +288,11 @@ nonisolated enum TranscriptFormatter {
         }
     }
 
+    /// `text` without the hesitation sounds of `language`.
+    static func withoutFillers(_ text: String, language: String?) -> String {
+        stripStandaloneFillers(in: text, fillers: fillerPattern(for: language)).trimmingCharacters(in: .whitespaces)
+    }
+
     private static func stripStandaloneFillers(in text: String, fillers: String?) -> String {
         guard let fillers else { return collapseHorizontalSpaces(in: text) }
         let pattern = #"(?i)(?:^|(?<=[\s,]))(?:"# + fillers + #")(?=(?:[\s,.!?]|$)),?\s*"#

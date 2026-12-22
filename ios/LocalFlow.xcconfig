@@ -1,0 +1,8 @@
+// LocalFlow's identity, in one place. The keyboard, widgets, App Group and entitlements all
+// follow from these. If Apple says the bundle ID is taken, change only the first line.
+LOCALFLOW_BUNDLE_ID = local.localflow.ios
+LOCALFLOW_APP_GROUP = group.$(LOCALFLOW_BUNDLE_ID)
+
+// The Apple team that signs the phone build goes in LocalFlow.local.xcconfig, which git ignores:
+// DEVELOPMENT_TEAM = XXXXXXXXXX
+#include? "LocalFlow.local.xcconfig"

@@ -35,7 +35,7 @@ final class KeyboardViewController: UIInputViewController {
             NotificationCenter.default.post(name: onScreenDidChange, object: nil)
         }
     }
-    private static let onScreenDidChange = Notification.Name("anomaly.hex.mobile.keyboard.onScreenDidChange")
+    private static let onScreenDidChange = Notification.Name("local.localflow.ios.keyboard.onScreenDidChange")
     private final class WeakInputView {
         weak var view: KeyboardInputView?
         init(_ view: KeyboardInputView) { self.view = view }
@@ -1340,8 +1340,8 @@ final class KeyboardViewController: UIInputViewController {
             let change: String = switch reason {
             case nil: "dictating in the keyboard"
             case .speechModel, .languageUnavailable: "speech model missing here, Dictate says so"
-            case .webCapture: "no WebKit microphone here (Lockdown Mode), Dictate says so with Open Hex"
-            case .memory, .openedHex: "short of memory, Dictate says so with Open Hex"
+            case .webCapture: "no WebKit microphone here (Lockdown Mode), Dictate says so with Open LocalFlow"
+            case .memory, .openedHex: "short of memory, Dictate says so with Open LocalFlow"
             }
             KeyboardProbeLog.shared.write("\(change) \(KeyboardProbeLog.memory())")
         }

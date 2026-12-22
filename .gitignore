@@ -13,8 +13,8 @@ __pycache__/
 *.rmeta
 /ios/*DerivedData
 /ios/build
-/ios/HEXMobile.xcodeproj
-/ios/HEXMobile/Feedback.local.xcconfig
+/ios/LocalFlow.xcodeproj
+/ios/LocalFlow.local.xcconfig
 /result
 /result-*
 /perf/seeds/.generated/

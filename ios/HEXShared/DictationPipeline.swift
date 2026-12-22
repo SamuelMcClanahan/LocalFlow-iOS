@@ -127,11 +127,12 @@ nonisolated struct GreeklishSettings {
 /// (Greek in Latin letters, while that one is on), Word replacements, learned fixes, custom vocabulary,
 /// deterministic spoken symbols, counts, and Numbers as digits, Clean up what I say
 /// (`SpokenCleanupRules` for Spanish/German/Norwegian everywhere, and `CleanupTaggerV3` via
-/// `cleanupOverride` in the host app), `refine` (Clean up with Apple Intelligence, only in the app),
+/// `cleanupOverride` in the host app), `refine` (Clean up with Apple Intelligence),
 /// translation, the style (`TranscriptFormatter`, with Format lists' `SpokenLists` and Spoken
 /// punctuation's `SpokenPunctuation` inside it), the spellings again, Lowercase, then French spacing
 /// (`FrenchSpacing`, in every style but Verbatim). Every step run in `HEXKeyboard` is deterministic
-/// string processing with no cleanup model in memory.
+/// string processing with no cleanup model in memory, but `refine`, whose model iOS runs in a
+/// process of its own.
 nonisolated struct DictationPipeline: Sendable {
     var style: DictationStyle
     /// The dictation language (BCP 47).

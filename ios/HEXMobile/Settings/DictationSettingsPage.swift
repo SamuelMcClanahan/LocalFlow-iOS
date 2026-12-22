@@ -239,7 +239,7 @@ struct DictationSettingsPage: View {
                     // cellular-only iPhone get it; English cleanup itself runs in the app.
                     CleanupV3ModelStatus(download: CleanupV3Download.shared)
 
-                    Text("English cleanup runs in the Hex app; in the keyboard, the smaller rules run.")
+                    Text("This model runs in the LocalFlow app. The keyboard uses the smaller rules and Apple Intelligence.")
                         .font(.footnote)
                         .foregroundStyle(HexTheme.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -337,7 +337,7 @@ struct DictationSettingsPage: View {
                         // A privacy point too: the microphone stays open for the time picked.
                         // Under the row, full width: beside the four segments it wrapped to three
                         // lines.
-                        Text("A duration warms the mic when you open Hex, so keyboard dictation starts at once and your music keeps playing. Shows iOS’s orange mic indicator while active.")
+                        Text("A duration warms the mic when you open LocalFlow, so keyboard dictation starts at once and your music keeps playing. Shows iOS’s orange mic indicator while active.")
                             .font(.footnote)
                             .foregroundStyle(HexTheme.textMuted)
                             .fixedSize(horizontal: false, vertical: true)

@@ -22,18 +22,18 @@ final class SignatureTests: XCTestCase {
     func testTheSignatureIsAppendedOnceOnItsOwnLine() {
         XCTAssertEqual(
             Signature.append("we ship friday", signature: Signature.defaultText, enabled: true),
-            "we ship friday\nSent from Hex"
+            "we ship friday\nSent from LocalFlow"
         )
         XCTAssertEqual(
             Signature.append("we ship friday\n", signature: Signature.defaultText, enabled: true),
-            "we ship friday\n\nSent from Hex"
+            "we ship friday\n\nSent from LocalFlow"
         )
     }
 
     func testASavedSignatureIsTrimmedBeforeItIsAppended() {
         XCTAssertEqual(
-            Signature.append("hi", signature: "  Sent from Hex  ", enabled: true),
-            "hi\nSent from Hex"
+            Signature.append("hi", signature: "  Sent from LocalFlow  ", enabled: true),
+            "hi\nSent from LocalFlow"
         )
     }
 
@@ -53,32 +53,32 @@ final class SignatureTests: XCTestCase {
 
     func testTextThatAlreadyEndsWithTheSignatureIsLeftAlone() {
         XCTAssertNil(
-            Signature.append("we ship friday\nSent from Hex", signature: Signature.defaultText, enabled: true)
+            Signature.append("we ship friday\nSent from LocalFlow", signature: Signature.defaultText, enabled: true)
         )
-        XCTAssertNil(Signature.append("Sent from Hex", signature: Signature.defaultText, enabled: true))
+        XCTAssertNil(Signature.append("Sent from LocalFlow", signature: Signature.defaultText, enabled: true))
         XCTAssertNil(
-            Signature.append("we ship friday\nSent from Hex\n", signature: Signature.defaultText, enabled: true)
+            Signature.append("we ship friday\nSent from LocalFlow\n", signature: Signature.defaultText, enabled: true)
         )
     }
 
     func testASignatureThatEndsALineOfProseIsStillAppended() {
         XCTAssertEqual(
-            Signature.append("I love Hex", signature: "Hex", enabled: true),
-            "I love Hex\nHex"
+            Signature.append("I love LocalFlow", signature: "LocalFlow", enabled: true),
+            "I love LocalFlow\nLocalFlow"
         )
         XCTAssertEqual(
-            Signature.append("we ship friday, Hex", signature: "Hex", enabled: true),
-            "we ship friday, Hex\nHex"
+            Signature.append("we ship friday, LocalFlow", signature: "LocalFlow", enabled: true),
+            "we ship friday, LocalFlow\nLocalFlow"
         )
     }
 
     func testASignatureAfterALineBreakIsLeftAlone() {
         for text in [
-            "we ship friday\nSent from Hex",
-            "we ship friday\n  Sent from Hex",
-            "we ship friday\r\nSent from Hex",
-            "we ship friday\rSent from Hex",
-            "\nSent from Hex",
+            "we ship friday\nSent from LocalFlow",
+            "we ship friday\n  Sent from LocalFlow",
+            "we ship friday\r\nSent from LocalFlow",
+            "we ship friday\rSent from LocalFlow",
+            "\nSent from LocalFlow",
         ] {
             XCTAssertNil(Signature.append(text, signature: Signature.defaultText, enabled: true), "\(text)")
             XCTAssertTrue(Signature.isSigned(text, signature: Signature.defaultText), "\(text)")
@@ -87,7 +87,7 @@ final class SignatureTests: XCTestCase {
 
     func testASignatureMustBeOneLineOfAtMostTheLimit() {
         XCTAssertNil(Signature.textProblem(""))
-        XCTAssertNil(Signature.textProblem("Sent from Hex"))
+        XCTAssertNil(Signature.textProblem("Sent from LocalFlow"))
         XCTAssertEqual(Signature.textProblem("two\nlines"), .line)
         XCTAssertEqual(Signature.textProblem("two\r\nlines"), .line)
         XCTAssertNil(Signature.textProblem(String(repeating: "x", count: Signature.maxCharacters)))

@@ -79,14 +79,6 @@ struct ExperimentsSettingsPage: View {
             ClipboardHistorySettingsSection(revision: $revision)
             layoutSection
             typingSection
-
-            // Testers tell the team how an experiment went (absent without a report key).
-            if Feedback.isAvailable {
-                SettingsCard {
-                    FeedbackRow(screen: "Settings › Labs", dictation: DictationController.shared)
-                }
-                .padding(.top, 8)
-            }
         }
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: adaptiveTouchOn)
         .animation(HexMotion.settleAnimation(reduceMotion: reduceMotion), value: keyboardThemesOn)
@@ -121,7 +113,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Show what goes in"),
-                detail: String(localized: "The words over the keys are provisional: the text Hex inserts can read differently. This shows that text for a moment before it goes in."),
+                detail: String(localized: "The words over the keys are provisional: the text LocalFlow inserts can read differently. This shows that text for a moment before it goes in."),
                 isOn: toggleBinding(
                     { ShowWhatGoesInSettings().isEnabled },
                     { ShowWhatGoesInSettings().isEnabled = $0 }
@@ -151,7 +143,7 @@ struct ExperimentsSettingsPage: View {
 
             SettingsToggleRow(
                 title: String(localized: "Clean up with Apple Intelligence"),
-                detail: cleanupAvailability.reason ?? String(localized: "Fixes misheard words on device"),
+                detail: cleanupAvailability.reason ?? String(localized: "Drops what you take back: “Tuesday, no wait, Wednesday”. In the app and the keyboard."),
                 isOn: toggleBinding(
                     { AppleIntelligenceCleanupSettings().isEnabled },
                     { AppleIntelligenceCleanupSettings().isEnabled = $0 }
@@ -210,7 +202,7 @@ struct ExperimentsSettingsPage: View {
                 }
                 .accessibilityLabel(String(localized: "While dictating"))
             }
-            Text("Controls other apps’ audio when Hex records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
+            Text("Controls other apps’ audio when LocalFlow records in the app, with the Action Button, or with Keep mic warm on. Without Keep mic warm, in-keyboard dictation may pause other audio.")
                 .font(.footnote)
                 .foregroundStyle(HexTheme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -227,7 +219,7 @@ struct ExperimentsSettingsPage: View {
         SettingsCard {
             SettingsToggleRow(
                 title: String(localized: "Signature"),
-                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from Hex”"),
+                detail: String(localized: "Add a line to the end of each dictation, such as “Sent from LocalFlow”"),
                 isOn: toggleBinding(
                     { SignatureSettings().isEnabled },
                     { SignatureSettings().isEnabled = $0 }

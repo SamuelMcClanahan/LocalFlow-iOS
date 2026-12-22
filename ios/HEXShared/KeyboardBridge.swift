@@ -93,7 +93,7 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
     )
 
     init?(url: URL) {
-        guard url.scheme == "hex-dictation", url.host == "keyboard" else { return nil }
+        guard url.scheme == "localflow-dictation", url.host == "keyboard" else { return nil }
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let query = components?.queryItems ?? []
 
@@ -154,7 +154,7 @@ nonisolated enum KeyboardLaunchRequest: Equatable, Sendable {
 
     var url: URL {
         var components = URLComponents()
-        components.scheme = "hex-dictation"
+        components.scheme = "localflow-dictation"
         components.host = "keyboard"
 
         var items: [URLQueryItem] = []
@@ -503,7 +503,9 @@ nonisolated enum KeyboardFullAccess: Equatable, Sendable {
 
 @MainActor
 struct KeyboardBridge {
-    nonisolated static let appGroup = "group.anomaly.hex.mobile"
+    /// From Info.plist, which LocalFlow.xcconfig fills in for the app and the keyboard alike.
+    nonisolated static let appGroup = Bundle.main.object(forInfoDictionaryKey: "LocalFlowAppGroup") as? String
+        ?? "group.local.localflow.ios"
     /// Single cached App Group UserDefaults handle across the app and keyboard extension,
     /// avoiding repeated CFPreferences suite setup on hot paths and timer ticks.
     nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
@@ -512,7 +514,7 @@ struct KeyboardBridge {
         suiteName == appGroup ? sharedDefaults : UserDefaults(suiteName: suiteName)
     }
     /// Posted by the keyboard each time it reports Full Access (`recordFullAccess`).
-    nonisolated static let fullAccessDarwinNotification = "anomaly.hex.mobile.keyboard.fullAccess"
+    nonisolated static let fullAccessDarwinNotification = "local.localflow.ios.keyboard.fullAccess"
     /// The keyboard's Darwin notification, forwarded on the main thread once
     /// `forwardFullAccessReports()` has run in the app.
     nonisolated static let fullAccessReported = Notification.Name("KeyboardBridge.fullAccessReported")
