@@ -1112,7 +1112,7 @@ final class SpokenCleanupRulesTests: XCTestCase {
         }
         // Polished, Casual, Notes, Verbatim.
         XCTAssertEqual(styled("Sounds good, see you at 5."), [
-            "Sounds good, see you at 5.", "sounds good, see you at 5", "Sounds good, see you at 5",
+            "Sounds good, see you at 5.", "sounds good see you at 5", "Sounds good, see you at 5",
             "Sounds good, see you at 5.",
         ])
         XCTAssertEqual(styled("Um, buy milk. Call the dentist. Book the flights."), [
@@ -1244,24 +1244,22 @@ final class SpokenCleanupRulesTests: XCTestCase {
         XCTAssertTrue(casual.hasSuffix("i just got home. are you free tomorrow?"), casual)
     }
 
-    /// Casual texts: sentences may start lowercase, "I" is "i", an opening interjection loses
-    /// its comma, and a short message its final full stop. Acronyms, names inside a sentence
-    /// and words with inner capitals keep their case.
+    /// Casual texts: in English no capitals but an acronym's, few commas, and no full stop at the
+    /// end. Other languages keep names and commas (`WritingStyle` is English only).
     func testCasualTexts() {
         XCTAssertEqual(
             TranscriptFormatter.format("Yeah, I'll text John about the iPhone order tomorrow.", style: .casual),
-            "yeah i'll text John about the iPhone order tomorrow"
+            "yeah i'll text john about the iphone order tomorrow"
         )
-        XCTAssertEqual(TranscriptFormatter.format("I think I can, i.e. maybe.", style: .casual), "i think i can, i.e. maybe")
+        XCTAssertEqual(TranscriptFormatter.format("I think I can, i.e. maybe.", style: .casual), "i think i can i.e. maybe")
         XCTAssertEqual(
             TranscriptFormatter.format("OK, can you send me the deck?", style: .casual),
             "ok can you send me the deck?"
         )
         XCTAssertEqual(TranscriptFormatter.format("NASA launched it. Wow!", style: .casual), "NASA launched it. wow!")
-        XCTAssertEqual(TranscriptFormatter.format("iPhone is charged.", style: .casual), "iPhone is charged")
-        // Longer than a short message: four sentences, or more than one line, keep the full stop.
-        XCTAssertEqual(TranscriptFormatter.format("One. Two. Three. Four.", style: .casual), "one. two. three. four.")
-        XCTAssertEqual(TranscriptFormatter.format("Hi.\nSee you.", style: .casual), "hi.\nsee you.")
+        XCTAssertEqual(TranscriptFormatter.format("iPhone is charged.", style: .casual), "iphone is charged")
+        XCTAssertEqual(TranscriptFormatter.format("One. Two. Three. Four.", style: .casual), "one. two. three. four")
+        XCTAssertEqual(TranscriptFormatter.format("Hi.\nSee you.", style: .casual), "hi\nsee you")
         // Interjections are English; Chinese drops its final "。".
         XCTAssertEqual(TranscriptFormatter.format("Sí, claro.", style: .casual, language: "es-ES"), "sí, claro")
         XCTAssertEqual(TranscriptFormatter.format("好的，明天见。", style: .casual, language: "zh-CN"), "好的，明天见")
@@ -1744,6 +1742,16 @@ final class SpokenListsTests: XCTestCase {
         )
     }
 
+    func testCommonNamesAreSpelledInEnglish() async {
+        let polished = DictationPipeline(style: .polished, language: "en-US")
+        let text = await polished.run("Ask Cloud, open clawed code and compare deep seek on git hub.").formatted
+        XCTAssertEqual(text, "Ask Cloud, open Claude Code and compare DeepSeek on GitHub.")
+        let casual = await DictationPipeline(style: .casual, language: "en-US").run("I asked Cloud about deep seek.").formatted
+        XCTAssertEqual(casual, "i asked claude about deepseek")
+        let verbatim = await DictationPipeline(style: .verbatim, language: "en-US").run("deep seek").formatted
+        XCTAssertEqual(verbatim, "deep seek")
+    }
+
     /// Each style ends the lines its own way; Verbatim keeps the model's words.
     func testStylesEndTheLines() {
         let heard = "Um, so the plan is, first, um, call the bank, second, pay rent. Thanks!"
@@ -1752,7 +1760,7 @@ final class SpokenListsTests: XCTestCase {
         }
         XCTAssertEqual(formatted, [
             "So the plan is:\n1. Call the bank.\n2. Pay rent.\nThanks!",
-            "so the plan is:\n1. Call the bank\n2. Pay rent\nthanks!",
+            "so the plan is:\n1. call the bank\n2. pay rent\nthanks!",
             "So the plan is:\n1. Call the bank\n2. Pay rent\nThanks!",
             heard,
         ])
@@ -1775,7 +1783,7 @@ final class SpokenListsTests: XCTestCase {
         }
         XCTAssertEqual(formatted, [
             "So the plan is:\n1. Call the bank\n2. Pay rent\nThanks!",
-            "so the plan is:\n1. Call the bank\n2. Pay rent\nthanks!",
+            "so the plan is:\n1. call the bank\n2. pay rent\nthanks!",
             "So the plan is:\n1. Call the bank\n2. Pay rent\nThanks!",
             heard,
         ])
@@ -1847,7 +1855,7 @@ final class InformalContractionTests: XCTestCase {
 
     func testCasualAndVerbatimKeepThem() {
         let heard = "I'm gonna be late, wanna start without me?"
-        XCTAssertEqual(TranscriptFormatter.format(heard, style: .casual, language: "en-US"), "i'm gonna be late, wanna start without me?")
+        XCTAssertEqual(TranscriptFormatter.format(heard, style: .casual, language: "en-US"), "i'm gonna be late wanna start without me?")
         XCTAssertEqual(TranscriptFormatter.format(heard, style: .verbatim, language: "en-US"), heard)
     }
 

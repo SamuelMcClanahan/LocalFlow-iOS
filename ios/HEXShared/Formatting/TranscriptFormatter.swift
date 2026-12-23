@@ -18,7 +18,7 @@ nonisolated enum DictationStyle: String, Codable, CaseIterable, Sendable {
     var shortHint: String {
         switch self {
         case .polished: String(localized: "Full sentences, fillers trimmed")
-        case .casual: String(localized: "Texting: lowercase start, no final period")
+        case .casual: String(localized: "Texting: no capitals, little punctuation")
         case .notes: String(localized: "Short lines, a list for several items")
         case .verbatim: String(localized: "Exact words from the model")
         }
@@ -37,9 +37,9 @@ nonisolated enum TranscriptFormatter {
     /// - Verbatim: as the speech model wrote it.
     /// - Polished: full sentences: fillers trimmed, each sentence capitalized ("I" too) and
     ///   ended, and English "gonna", "wanna", "gotta", "kinda" and "lemme" written out.
-    /// - Casual: texting: fillers trimmed, sentences may start lowercase (never an acronym
-    ///   or a name with inner capitals), English "i", no comma after an opening "yeah" or
-    ///   "ok", and no final period on a short message (one line, up to three sentences).
+    /// - Casual: texting: fillers trimmed. English has no capitals but acronyms', few commas and no
+    ///   period at the end (`WritingStyle`, as LocalFlow for Mac). Other languages may start
+    ///   sentences lowercase, with no final period on one line of up to three sentences.
     /// - Notes: concise lines: spoken "bullet" and "new line" markers, else several
     ///   sentences become a list (and a list after a colon becomes bullets), with no
     ///   opening "so", "yeah" or "and then" and no final periods.
@@ -87,7 +87,8 @@ nonisolated enum TranscriptFormatter {
             return polishSentences(cleaned(), english: english, unspaced: unspaced)
 
         case .casual:
-            return casualMessage(cleaned(), english: english)
+            let message = casualMessage(cleaned(), english: english)
+            return english ? WritingStyle.casual.apply(to: message) : message
 
         case .notes:
             return formatNotes(cleaned(), english: english)

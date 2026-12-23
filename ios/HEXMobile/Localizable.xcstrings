@@ -3538,7 +3538,7 @@
     "Testing the full-width Dot Scope bar right now." : {
       "shouldTranslate" : false
     },
-    "Texting: lowercase start, no final period" : {
+    "Texting: no capitals, little punctuation" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

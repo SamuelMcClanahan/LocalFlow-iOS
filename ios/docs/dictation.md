@@ -77,10 +77,10 @@ Keyboard Shortcut warms once without changing an Off preference.
 
 `Polished` (full
 sentences: fillers trimmed, each sentence capitalized, "I" too, and ended,
-in Chinese and Japanese with "。"), `Casual` (texting: sentences may start
-lowercase, though never an acronym or a word with inner capitals; "i" for
-"I"; no comma after an opening "yeah" or "ok"; no final full stop on a
-message of one line and up to three sentences), `Notes` (spoken `"bullet"`
+in Chinese and Japanese with "。"), `Casual` (texting: in English no
+capitals except acronyms, few commas and no period at the end, as LocalFlow for Mac writes it
+(`WritingStyle`); in other languages sentences may start lowercase and a message of one line and
+up to three sentences has no final full stop), `Notes` (spoken `"bullet"`
 / `"new line"` markers, else several sentences become a bulleted list and
 "Shopping list: eggs, milk and bread" bullets its items; no opening "so",
 "yeah" or "and then", no final full stops), and `Verbatim` (as the speech
@@ -95,8 +95,8 @@ Off by default. After the
 style and custom vocabulary's spellings, everything is lowercased, custom
 vocabulary included, as desktop's Lowercase step (`str::to_lowercase` on the
 final text) does, on every path (`DictationLowercaseSettings`, App Group key
-`settings.dictationLowercase`). Off doesn't add capitals back: Casual still starts
-sentences lowercase and writes "i", so while Casual is the style the row says "Casual starts
+`settings.dictationLowercase`). Off doesn't add capitals back: Casual still
+writes none in English, so while Casual is the style the row says "Casual starts
 sentences lowercase anyway. Pick Polished for capitals." (TestFlight build 149 read the
 switch as broken; the style can change from the Hex key's style menu without a visit to
 Settings).

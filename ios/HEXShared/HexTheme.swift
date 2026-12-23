@@ -197,7 +197,21 @@ struct HexStatusDot: View {
     }
 }
 
-/// Hex's concentric-hexagon brand mark (`site/src/App.tsx`).
+/// LocalFlow's mark, five bars of a sound wave. Replaces Hex's hexagon.
+enum LocalFlowMark {
+    /// On a 64-point grid. The middle bar is the core.
+    static func bars(in rect: CGRect) -> [CGRect] {
+        let side = min(rect.width, rect.height)
+        let s = side / 64
+        let heights: [CGFloat] = [14, 34, 54, 28, 14]
+        return heights.enumerated().map { index, height in
+            CGRect(
+                x: rect.midX - side / 2 + (CGFloat(index) * 12 + 4) * s, y: rect.midY - height / 2 * s,
+                width: 8 * s, height: height * s)
+        }
+    }
+}
+
 struct HexMarkView: View {
     var size: CGFloat = 20
     var color: Color = HexTheme.textBase
@@ -205,38 +219,9 @@ struct HexMarkView: View {
 
     var body: some View {
         Canvas { context, canvasSize in
-            let side = min(canvasSize.width, canvasSize.height)
-            let s = side / 64.0
-            let lineWidth = max(1.15, 4.5 * s)
-            let stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-
-            func hexPath(_ points: [(CGFloat, CGFloat)]) -> Path {
-                var path = Path()
-                guard let first = points.first else { return path }
-                path.move(to: CGPoint(x: first.0 * s, y: first.1 * s))
-                for pt in points.dropFirst() {
-                    path.addLine(to: CGPoint(x: pt.0 * s, y: pt.1 * s))
-                }
-                path.closeSubpath()
-                return path
+            for (index, bar) in LocalFlowMark.bars(in: CGRect(origin: .zero, size: canvasSize)).enumerated() {
+                context.fill(Path(roundedRect: bar, cornerRadius: bar.width / 2), with: .color(index == 2 ? coreColor ?? color : color))
             }
-
-            let outer = hexPath([
-                (32, 4), (57, 18.5), (57, 45.5),
-                (32, 60), (7, 45.5), (7, 18.5),
-            ])
-            let middle = hexPath([
-                (32, 15), (48, 24.25), (48, 39.75),
-                (32, 49), (16, 39.75), (16, 24.25),
-            ])
-            let core = hexPath([
-                (32, 24), (39.5, 28.25), (39.5, 36.75),
-                (32, 41), (24.5, 36.75), (24.5, 28.25),
-            ])
-
-            context.stroke(outer, with: .color(color), style: stroke)
-            context.stroke(middle, with: .color(color), style: stroke)
-            context.fill(core, with: .color(coreColor ?? color))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

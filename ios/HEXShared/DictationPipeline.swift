@@ -284,7 +284,7 @@ nonisolated struct DictationPipeline: Sendable {
         var heard: String
         /// After Word replacements and learned fixes.
         var fixed: String
-        /// After custom vocabulary.
+        /// After custom vocabulary and `Names`.
         var spelled: String
         /// After Clean up what I say.
         var tagged: String
@@ -336,7 +336,9 @@ nonisolated struct DictationPipeline: Sendable {
             corrections.filter { !replacedKeys.contains(DictationText.phraseKey($0.heard)) },
             to: replaced
         )
-        let spelled = SoundAlikeSpelling.apply(vocabulary, to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
+        let listed = SoundAlikeSpelling.apply(vocabulary, to: VocabularySpelling.apply(vocabulary, to: fixed), language: language)
+        // LocalFlow: common tech names too, and names split or heard as other words ("clawed code").
+        let spelled = style != .verbatim && SpeechLanguagePicker.isEnglish(language) ? Names(vocabulary).spell(listed) : listed
         let protectedTerms = DictationCorrections.recognitionHints(vocabulary: vocabulary, corrections: corrections)
             + vocabulary.filter { $0.contains("£") }
             + corrections.map(\.meant).filter { $0.contains("£") }

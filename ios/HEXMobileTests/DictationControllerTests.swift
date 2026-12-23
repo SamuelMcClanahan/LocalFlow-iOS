@@ -946,7 +946,7 @@ final class DictationControllerTests: XCTestCase {
         let now = 40_000.0
         let audio = FakeAudioManager()
         let transcriber = ControlledTranscriber()
-        await transcriber.setCannedOutput("we should use cloud code for this")
+        await transcriber.setCannedOutput("we should use crowd code for this")
         let bridge = KeyboardBridge(defaults: defaults)
         let settings = AppleIntelligenceCleanupSettings(defaults: defaults)
         let cleaner = RecordingCleaner()
@@ -972,7 +972,7 @@ final class DictationControllerTests: XCTestCase {
         controller.finishRecording()
         try await settle()
         XCTAssertEqual(cleaner.cleanedInputs, [])
-        XCTAssertEqual(controller.transcript, "We should use cloud code for this.")
+        XCTAssertEqual(controller.transcript, "We should use crowd code for this.")
 
         // On: the setting is captured at start, and cleanup runs before formatting.
         controller.clearTranscript()
@@ -982,7 +982,7 @@ final class DictationControllerTests: XCTestCase {
         settings.isEnabled = false
         controller.finishRecording()
         try await settle()
-        XCTAssertEqual(cleaner.cleanedInputs, ["we should use cloud code for this"])
+        XCTAssertEqual(cleaner.cleanedInputs, ["we should use crowd code for this"])
         XCTAssertEqual(controller.transcript, "We should use Claude Code for this.")
 
         // Verbatim skips cleanup even with the experiment on.
@@ -993,7 +993,7 @@ final class DictationControllerTests: XCTestCase {
         controller.finishRecording()
         try await settle()
         XCTAssertEqual(cleaner.cleanedInputs.count, 1)
-        XCTAssertEqual(controller.transcript, "we should use cloud code for this")
+        XCTAssertEqual(controller.transcript, "we should use crowd code for this")
 
         // A cleaner that declines leaves the raw transcript for the formatter.
         controller.clearTranscript()
@@ -1004,7 +1004,7 @@ final class DictationControllerTests: XCTestCase {
         controller.finishRecording()
         try await settle()
         XCTAssertEqual(cleaner.cleanedInputs.count, 2)
-        XCTAssertEqual(controller.transcript, "We should use cloud code for this.")
+        XCTAssertEqual(controller.transcript, "We should use crowd code for this.")
 
         // Empty transcripts skip cleanup too.
         controller.clearTranscript()
@@ -1134,13 +1134,13 @@ final class DictationControllerTests: XCTestCase {
         }
         XCTAssertEqual(outputs.prefix(4), [
             "Buy milk. Call the dentist about the iPhone, no wait, the iPad.",
-            "buy milk. call the dentist about the iPhone, no wait, the iPad",
+            "buy milk. call the dentist about the iPhone no wait the iPad",
             "- Buy milk\n- Call the dentist about the iPhone, no wait, the iPad",
             "Um, buy milk. Call the dentist about the iPhone, no wait, the iPad.",
         ])
         XCTAssertEqual(outputs.suffix(4), [
             "buy milk. call the dentist about the iphone, no wait, the ipad.",
-            "buy milk. call the dentist about the iphone, no wait, the ipad",
+            "buy milk. call the dentist about the iphone no wait the ipad",
             "- buy milk\n- call the dentist about the iphone, no wait, the ipad",
             "um, buy milk. call the dentist about the iphone, no wait, the ipad.",
         ])
