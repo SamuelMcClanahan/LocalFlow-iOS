@@ -17,6 +17,15 @@ nonisolated enum SpokenCorrections {
         return cut(deletions, from: original, words: words)
     }
 
+    /// Whether `apply` could accept any cut from `text`. When none has a reason ("I actually think
+    /// it's fine", "no, that works"), asking the model can't change it and only takes time.
+    static func canCut(_ text: String) -> Bool {
+        let words = tokens(in: text)
+        return words.indices.contains { start in
+            (start + 1...min(words.count, start + longestCut)).contains { hasReason(start, $0, in: words) }
+        }
+    }
+
     /// The parts of `text` a cleanup could change: a dozen words either side of each marker or
     /// repeat, within its sentence. A marker that opens a sentence may take back the one before,
     /// and a bare "Scratch that." is answered by the one after. Nothing else reaches the model,
@@ -156,6 +165,8 @@ nonisolated enum SpokenCorrections {
     /// The longest phrase a marker may take back; "scratch that" may take back a sentence.
     private static let longestTakenBack = 8
     private static let longestScratched = 30
+    /// With the marker and bridge after it.
+    private static let longestCut = longestScratched + 4
     /// The longest one whose replacement may start with another word.
     private static let longestUnlike = 3
 
@@ -284,7 +295,7 @@ nonisolated enum SpokenCorrections {
             if let known = memo[id] { return known }
             var best: [Range<Int>]?
             if k < kept.count, keys[at] == kept[k] { best = solve(at + 1, k + 1) }
-            for end in stride(from: at + 1, through: min(keys.count, at + longestScratched + 4), by: 1) {
+            for end in stride(from: at + 1, through: min(keys.count, at + longestCut), by: 1) {
                 // A word right after the dropped ones has to stay (or the text ends there).
                 guard end == keys.count ? k == kept.count : (k < kept.count && keys[end] == kept[k]),
                       hasReason(at, end, in: words) else { continue }

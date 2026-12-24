@@ -132,6 +132,43 @@ final class SpokenCorrectionsTests: XCTestCase {
         )
     }
 
+    /// Asking the model takes a second or so, so a passage no answer could change isn't sent.
+    @MainActor
+    func testTheModelIsNotAskedWhenNoCutCouldPass() {
+        func asked(_ text: String) -> [String] {
+            SpokenCorrections.passages(in: text).map { String(text[$0]) }.filter(AppleIntelligenceCleaner.isWorthAsking)
+        }
+        let nothingTakenBack = [
+            "So I actually think we should go with the second one because it looks better.",
+            "Wait for me outside, I'm almost there.",
+            "Sorry I'm late, there was a lot of traffic on the way over.",
+            "No, I haven't seen it yet, but I heard it was actually pretty good.",
+            "Can you check if the build actually passed before you merge it?",
+            "The app keeps closing and I have no idea why, can you look into it?",
+        ]
+        for text in nothingTakenBack {
+            XCTAssertFalse(SpokenCorrections.passages(in: text).isEmpty, text)
+            XCTAssertEqual(asked(text), [], text)
+            // And rightly so: whatever words an answer leaves out, the check turns it down.
+            let words = text.split(separator: " ")
+            for start in words.indices {
+                for end in (start + 1)...words.count where end - start < words.count {
+                    let answer = (words[..<start] + words[end...]).joined(separator: " ")
+                    XCTAssertNil(SpokenCorrections.apply(cleaned: answer, to: text), answer)
+                }
+            }
+        }
+        for text in [
+            "Let's meet on Tuesday, no wait, Wednesday at the coffee shop.",
+            "Send it to Priya, I mean Daniel, before the end of the day.",
+            "We should cancel the trip. Scratch that. Book the hotel.",
+            "I think the the problem is in the settings page.",
+            "Grab some milk, actually, grab some oat milk and a loaf of bread.",
+        ] + AppleIntelligenceCleaner.examples.filter({ $0.said != $0.meant }).map(\.said) {
+            XCTAssertEqual(asked(text).count, 1, text)
+        }
+    }
+
     func testNumbersAreWholeWords() {
         XCTAssertEqual(
             SpokenCorrections.apply(cleaned: "It lands at 7:50.", to: "It lands at 7.15, sorry, 7.50."),

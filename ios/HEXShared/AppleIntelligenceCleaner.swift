@@ -125,9 +125,10 @@ final class AppleIntelligenceCleaner: TranscriptCleaning {
         // The style drops "um" and "uh" anyway; gone first, they don't confuse the model.
         let heard = TranscriptFormatter.withoutFillers(text, language: "en")
         let spoken = SpokenCorrections.withNumbersPutRight(heard)
-        let passages = SpokenCorrections.passages(in: spoken)
+        let marked = SpokenCorrections.passages(in: spoken)
+        let passages = marked.filter { Self.isWorthAsking(String(spoken[$0])) }
         guard !passages.isEmpty else {
-            onReport?("cleanup: \(spoken == heard ? "nothing taken back" : "a number put right"), model not asked")
+            onReport?("cleanup: \(spoken == heard ? "nothing taken back" : "a number put right"), \(marked.count) possible, model not asked")
             return spoken == heard ? nil : spoken
         }
         let clock = ContinuousClock()
@@ -153,6 +154,14 @@ final class AppleIntelligenceCleaner: TranscriptCleaning {
         #else
         return nil
         #endif
+    }
+
+    /// Whether an answer about `said`, or about the few words `resolve` tries next, could pass
+    /// the check. If not, the text stays as it is without waiting for the model.
+    static func isWorthAsking(_ said: String) -> Bool {
+        SpokenCorrections.canCut(said)
+            || SpokenCorrections.passages(in: said, reach: SpokenCorrections.nearReach)
+                .contains { SpokenCorrections.canCut(String(said[$0])) }
     }
 
     #if canImport(FoundationModels)
