@@ -723,6 +723,14 @@ final class KeyboardLocalDictation {
         }
     }
 
+    /// Where iOS plays sound, for the diagnostic log: AirPods show as BluetoothA2DPOutput, or as
+    /// BluetoothHFP while they are in call audio.
+    nonisolated private static func output() -> String {
+        let session = AVAudioSession.sharedInstance()
+        let ports = session.currentRoute.outputs.map(\.portType.rawValue).joined(separator: "+")
+        return "\(ports.isEmpty ? "nothing" : ports) at \(Int(session.sampleRate)) Hz"
+    }
+
     private func mutateCapturing(jobID: String, _ body: (inout CapturingState) -> Void) -> Bool {
         switch session {
         case .armed(.capturing(var state)) where state.job.id == jobID:
@@ -742,7 +750,7 @@ final class KeyboardLocalDictation {
         let log = KeyboardProbeLog.shared
         switch event {
         case .started(let sampleRate, let bufferFrames, let device, let steps):
-            log.write("web capture started in \(Int(Date().timeIntervalSince(requestedAt) * 1000)) ms at \(Int(sampleRate)) Hz (-> \(Int(KeyboardPCMFile.targetSampleRate)) Hz) from \(device) \(KeyboardProbeLog.memory())")
+            log.write("web capture started in \(Int(Date().timeIntervalSince(requestedAt) * 1000)) ms at \(Int(sampleRate)) Hz (-> \(Int(KeyboardPCMFile.targetSampleRate)) Hz) from \(device), playing to \(Self.output()) \(KeyboardProbeLog.memory())")
             var openError: Error?
             var accepted = false
             let matched = mutateCapturing(jobID: jobID) { state in
@@ -810,6 +818,7 @@ final class KeyboardLocalDictation {
                 }
             }
         case .stopped:
+            log.write("web capture stopped, playing to \(Self.output())")
             finishRecording(jobID: jobID)
         case .failed(let message):
             guard isCapturing(jobID) else { return }

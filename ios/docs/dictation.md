@@ -1105,7 +1105,12 @@ app, a warm session and the Action Button each kept 59.8 s.
   Bluetooth. In-keyboard dictation asks WebKit for the same input by name
   (`deviceId`), read from the keyboard's own session; left to itself WebKit
   takes the input of the route already playing, the iPhone's while a car or
-  headphones play over A2DP. Its capture session (`playAndRecord`,
+  headphones play over A2DP. A page can't look an input up by name until it has had
+  the microphone once, and opening "any" microphone first moved AirPods to call
+  audio, so the keyboard keeps each input's ID and later pages open it by that
+  (`KeyboardMicrophoneIDs`). The first dictation after an install still opens "any" for
+  a moment, records nothing from it, and moves on: WebKit has no other way to learn
+  the ID. Its capture session (`playAndRecord`,
   `videoChat`, no `mixWithOthers`) no app can change: other apps' video and
   music pause while it records and WebKit ends it without telling them, so
   after track teardown the keyboard pulses its own playback session with
